@@ -1,8 +1,94 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import 'scanner_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController invitationController =
+      TextEditingController();
+
+  final TextEditingController nameController =
+      TextEditingController();
+
+  final TextEditingController companionsController =
+      TextEditingController();
+
+  bool guestLoaded = false;
+
+  @override
+  void dispose() {
+    invitationController.dispose();
+    nameController.dispose();
+    companionsController.dispose();
+    super.dispose();
+  }
+
+  Future<void> scanQr() async {
+  final result = await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ScannerScreen(),
+    ),
+  );
+
+  print("RESULT = $result");
+
+  if (result == null) {
+    print("RESULT IS NULL");
+    return;
+  }
+
+  print("TYPE = ${result.runtimeType}");
+
+  if (result is Map && result["success"] == true) {
+    setState(() {
+      invitationController.text = result["id"].toString();
+      nameController.text = result["name"].toString();
+      companionsController.text = result["companions"].toString();
+      guestLoaded = true;
+    });
+  } else {
+    print("UNEXPECTED RESULT = $result");
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("الدعوة غير موجودة"),
+      ),
+    );
+  }
+}
+
+  Future<void> checkIn() async {
+    final result = await ApiService.checkIn(
+      invitationController.text,
+    );
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result["message"]),
+      ),
+    );
+
+    if (result["success"] == true) {
+      setState(() {
+        invitationController.clear();
+        nameController.clear();
+        companionsController.clear();
+
+        guestLoaded = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +100,8 @@ class HomeScreen extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment:
+              CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 20),
 
@@ -26,35 +113,23 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-ElevatedButton.icon(
-  onPressed: () async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ScannerScreen(),
-      ),
-    );
-
-    if (result != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("تمت قراءة QR: $result"),
-        ),
-      );
-    }
-  },
-  icon: const Icon(Icons.qr_code_scanner),
-  label: const Text("مسح QR"),
-),
+            ElevatedButton.icon(
+              onPressed: scanQr,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text("مسح QR"),
+            ),
 
             const SizedBox(height: 30),
 
             const Text(
               "رقم الدعوة",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
             ),
 
-            const TextField(
+            TextField(
+              controller: invitationController,
               enabled: false,
             ),
 
@@ -62,10 +137,13 @@ ElevatedButton.icon(
 
             const Text(
               "اسم الضيف",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
             ),
 
-            const TextField(
+            TextField(
+              controller: nameController,
               enabled: false,
             ),
 
@@ -73,18 +151,29 @@ ElevatedButton.icon(
 
             const Text(
               "عدد المرافقين",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
             ),
 
-            const TextField(
+            TextField(
+              controller: companionsController,
               enabled: false,
             ),
 
             const SizedBox(height: 30),
 
-            ElevatedButton(
-              onPressed: null,
-              child: const Text("تسجيل الدخول"),
+            ElevatedButton.icon(
+              onPressed:
+                  guestLoaded ? checkIn : null,
+              icon: const Icon(Icons.login),
+              label: const Text(
+                "تسجيل الدخول",
+              ),
+              style: ElevatedButton.styleFrom(
+                minimumSize:
+                    const Size(double.infinity, 55),
+              ),
             ),
           ],
         ),
