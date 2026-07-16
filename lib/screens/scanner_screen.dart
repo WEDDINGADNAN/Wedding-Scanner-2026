@@ -30,20 +30,24 @@ class _ScannerScreenState extends State<ScannerScreen> {
     try {
       final guest = await ApiService.getGuest(barcode.rawValue!);
 
-      print("QR = ${barcode.rawValue}");
-      print("Guest = $guest");
+      debugPrint("QR = ${barcode.rawValue}");
+      debugPrint("Guest = $guest");
 
       if (!mounted) return;
 
       Navigator.pop(context, guest);
-    } catch (e) {
-      print("ERROR = $e");
+    } catch (e, stack) {
+      debugPrint("========== ERROR ==========");
+      debugPrint(e.toString());
+
+      debugPrint("========== STACK ==========");
+      debugPrint(stack.toString());
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text("Error: $e"),
+          content: Text(e.toString()),
         ),
       );
 
