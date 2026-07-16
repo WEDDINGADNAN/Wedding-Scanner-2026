@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'scanner_screen.dart';
+import '../main.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -30,41 +31,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> scanQr() async {
-  final result = await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const ScannerScreen(),
-    ),
-  );
-
-  print("RESULT = $result");
-
-  if (result == null) {
-    print("RESULT IS NULL");
-    return;
-  }
-
-  print("TYPE = ${result.runtimeType}");
-
-  if (result is Map && result["success"] == true) {
-    setState(() {
-      invitationController.text = result["id"].toString();
-      nameController.text = result["name"].toString();
-      companionsController.text = result["companions"].toString();
-      guestLoaded = true;
-    });
-  } else {
-    print("UNEXPECTED RESULT = $result");
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("الدعوة غير موجودة"),
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ScannerScreen(),
       ),
     );
+
+    print("RESULT = $result");
+
+    if (result == null) {
+      print("RESULT IS NULL");
+      return;
+    }
+
+    print("TYPE = ${result.runtimeType}");
+
+    if (result is Map && result["success"] == true) {
+      setState(() {
+        invitationController.text = result["id"].toString();
+        nameController.text = result["name"].toString();
+        companionsController.text =
+            result["companions"].toString();
+
+        guestLoaded = true;
+      });
+    } else {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result["message"]?.toString() ??
+                "الدعوة غير موجودة",
+          ),
+        ),
+      );
+    }
   }
-}
 
   Future<void> checkIn() async {
     final result = await ApiService.checkIn(
@@ -75,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result["message"]),
+        content: Text(result["message"].toString()),
       ),
     );
 
@@ -84,7 +88,6 @@ class _HomeScreenState extends State<HomeScreen> {
         invitationController.clear();
         nameController.clear();
         companionsController.clear();
-
         guestLoaded = false;
       });
     }
@@ -100,8 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 20),
 
@@ -164,15 +166,24 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 30),
 
             ElevatedButton.icon(
-              onPressed:
-                  guestLoaded ? checkIn : null,
+              onPressed: guestLoaded ? checkIn : null,
               icon: const Icon(Icons.login),
-              label: const Text(
-                "تسجيل الدخول",
-              ),
+              label: const Text("تسجيل الدخول"),
               style: ElevatedButton.styleFrom(
                 minimumSize:
                     const Size(double.infinity, 55),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            Center(
+              child: Text(
+                appVersion,
+                style: const TextStyle(
+                  color: Colors.grey,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],
