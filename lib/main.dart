@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 
-const String appVersion = "v0.0.2";
+const String appVersion = "v0.0.10";
 
 void main() {
   runApp(const WeddingScannerApp());
